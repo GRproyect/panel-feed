@@ -110,7 +110,7 @@ Cada agente es dueño de su fichero y no toca el del otro:
 
 1. Regenera su fichero entero con el formato de arriba.
 2. Hace commit en `main` solo de ese fichero.
-3. Purga su URL de jsDelivr: `https://purge.jsdelivr.net/gh/GRproyect/panel-feed@main/<fichero>.js`.
-4. Comprueba que la URL pública devuelve la versión nueva (`generated_at`/`actualizado` al día).
+3. Purga su URL de jsDelivr: `https://purge.jsdelivr.net/gh/GRproyect/panel-feed@main/<fichero>.js` (con GitHub Pages no hace falta purga: reconstruye solo).
+4. Comprueba que la URL pública devuelve la versión nueva (`generated_at`/`actualizado` al día). La purga de jsDelivr tarda en propagarse: puede hacer falta purgar dos veces y esperar un par de minutos.
 
 Así no hay pisadas: `briefings.js` y `projects.js` se publican por separado y `feed.js` no cambia nunca.
