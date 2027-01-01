@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>panel-feed · prueba de carga</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 14px 40px; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f6f7f9; color: #16181d; }
+  header { margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: #5c6270; font-size: 13px; }
+  .pill { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .ok { background: #e3f6e8; color: #14653a; }
+  .bad { background: #fde8e8; color: #8f1d1d; }
+  .card { background: #fff; border: 1px solid #e4e6eb; border-radius: 12px; padding: 14px; margin: 0 0 12px; }
+  .card h2 { font-size: 15px; margin: 0 0 2px; }
+  .card h3 { font-size: 14px; margin: 10px 0 4px; }
+  .meta { font-size: 12px; color: #6b7280; margin: 0 0 8px; }
+  .body { font-size: 14px; color: #2b2f38; }
+  .src { font-size: 12px; }
+  .src a { color: #1f5fbf; word-break: break-all; }
+  ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+  li { margin: 0 0 4px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: #16181d; color: #e7e9ee; padding: 12px; border-radius: 10px; font-size: 11px; overflow-x: auto; }
+  .tag { display: inline-block; background: #eef1f5; color: #39404d; border-radius: 6px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
+  footer { color: #6b7280; font-size: 11px; margin-top: 20px; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>panel-feed · prueba</h1>
+  <div class="sub">Esta página carga los scripts desde jsDelivr con &lt;script src&gt; y pinta <code>window.MI_PANEL_FEED</code>. Es la misma mecánica que usará la app.</div>
+  <div id="estado" class="pill bad">comprobando…</div>
+  <div id="detalle" class="sub"></div>
+</header>
+
+<main id="salida"></main>
+
+<footer id="pie"></footer>
+
+<script src="https://cdn.jsdelivr.net/gh/GRproyect/panel-feed@main/briefings.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/GRproyect/panel-feed@main/projects.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/GRproyect/panel-feed@main/feed.js"></script>
+<script>
+(function () {
+  var feed = window.MI_PANEL_FEED;
+  var estado = document.getElementById('estado');
+  var detalle = document.getElementById('detalle');
+  var out = document.getElementById('salida');
+  var pie = document.getElementById('pie');
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function fecha(iso) {
+    if (!iso) return 'sin fecha';
+    try { return new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }); }
+    catch (e) { return iso; }
+  }
+
+  pie.textContent = 'briefings.js · projects.js · feed.js — ' +
+    'https://cdn.jsdelivr.net/gh/GRproyect/panel-feed@main/ — cargado ' + new Date().toLocaleString('es-ES');
+
+  if (!feed) {
+    estado.className = 'pill bad';
+    estado.textContent = 'FEED NO CARGADO';
+    detalle.textContent = 'window.MI_PANEL_FEED no existe: algún script no llegó.';
+    return;
+  }
+
+  var b = feed.briefings, p = feed.projects;
+  var nSec = b && b.secciones ? b.secciones.length : 0;
+  var nPiezas = b && b.secciones ? b.secciones.reduce(function (a, s) { return a + (s.piezas ? s.piezas.length : 0); }, 0) : 0;
+  var nProj = p && p.proyectos ? p.proyectos.length : 0;
+
+  estado.className = 'pill ' + (feed.completo ? 'ok' : 'bad');
+  estado.textContent = (feed.completo ? 'FEED OK' : 'FEED INCOMPLETO') +
+    ' · ' + nSec + ' secciones · ' + nPiezas + ' piezas · ' + nProj + ' proyectos';
+  detalle.textContent = 'generated_at: ' + fecha(feed.generated_at) +
+    '  ·  briefings: ' + (b ? fecha(b.actualizado) : 'no') +
+    '  ·  proyectos: ' + (p ? fecha(p.updated_at) : 'no');
+
+  if (b) {
+    var c1 = el('section', 'card');
+    c1.appendChild(el('h2', null, b.titulo || 'Briefings'));
+    c1.appendChild(el('div', 'meta', 'fecha ' + (b.fecha || '?') + ' · actualizado ' + fecha(b.actualizado)));
+    if (b.intro) c1.appendChild(el('p', 'body', b.intro));
+    (b.secciones || []).forEach(function (s) {
+      c1.appendChild(el('h3', null, s.titulo));
+      c1.appendChild(el('div', 'meta', s.piezas.length + ' piezas'));
+      var primera = s.piezas && s.piezas[0];
+      if (primera) {
+        var d = el('div', 'body');
+        d.appendChild(el('strong', null, primera.titular));
+        var cuerpo = (primera.cuerpo || '').replace(/\*\*/g, '');
+        d.appendChild(el('div', null, cuerpo.length > 220 ? cuerpo.slice(0, 220) + '…' : cuerpo));
+        c1.appendChild(d);
+        if (primera.fuente_url) {
+          var f = el('div', 'src');
+          var a = el('a', null, primera.fuente_url);
+          a.href = primera.fuente_url; a.target = '_blank'; a.rel = 'noopener';
+          f.appendChild(a);
+          c1.appendChild(f);
+        }
+      }
+    });
+    out.appendChild(c1);
+  }
+
+  if (p) {
+    var c2 = el('section', 'card');
+    c2.appendChild(el('h2', null, p.titulo || 'Proyectos'));
+    c2.appendChild(el('div', 'meta', 'actualizado ' + fecha(p.updated_at) + (p.ciclo ? ' · ciclo ' + p.ciclo : '')));
+    (p.proyectos || []).forEach(function (pr) {
+      var d = el('div');
+      d.style.marginTop = '10px';
+      var t = el('strong', null, pr.nombre);
+      d.appendChild(t);
+      if (pr.repo) d.appendChild(el('span', 'tag', pr.repo));
+      d.appendChild(el('div', 'meta', (pr.commits_7d || 'sin dato de commits') + ' · PRs: ' + (pr.pr_abiertas || '—')));
+      if (pr.ultimos_commits && pr.ultimos_commits.length) {
+        var u = el('ul');
+        pr.ultimos_commits.slice(0, 2).forEach(function (c) {
+          u.appendChild(el('li', null, c.rama + ' · ' + c.fecha + ' · ' + c.titulo));
+        });
+        d.appendChild(u);
+      }
+      if (pr.pendientes && pr.pendientes.length) {
+        var u2 = el('ul');
+        pr.pendientes.slice(0, 3).forEach(function (x) { u2.appendChild(el('li', null, x)); });
+        d.appendChild(u2);
+      }
+      c2.appendChild(d);
+    });
+    out.appendChild(c2);
+  }
+
+  var c3 = el('section', 'card');
+  c3.appendChild(el('h2', null, 'Lo que lee la app'));
+  var pre = el('pre');
+  pre.textContent = 'const f = window.MI_PANEL_FEED;\n' +
+    'f.generated_at            // "' + feed.generated_at + '"\n' +
+    'f.briefings.secciones[0].titulo   // "' + (b && b.secciones[0] ? b.secciones[0].titulo : '') + '"\n' +
+    'f.projects.proyectos.length       // ' + nProj + '\n' +
+    'f.completo                // ' + feed.completo;
+  c3.appendChild(pre);
+  out.appendChild(c3);
+})();
+</script>
+</body>
+</html>
