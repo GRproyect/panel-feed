@@ -1,4 +1,4 @@
-/* panel-feed / feed.js - compositor v1.1 (2027-01-01).
+/* panel-feed / feed.js - compositor v1.2 (2027-01-01).
    Se carga DESPUES de briefings.js y projects.js.
    Une las dos partes en una sola variable global: window.MI_PANEL_FEED
    Este fichero es fijo: no lo cambian los pases diarios. */
