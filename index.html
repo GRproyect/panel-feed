@@ -93,7 +93,8 @@
     if (b.intro) c1.appendChild(el('p', 'body', b.intro));
     (b.secciones || []).forEach(function (s) {
       c1.appendChild(el('h3', null, s.titulo));
-      c1.appendChild(el('div', 'meta', s.piezas.length + ' piezas'));
+      var np = s.piezas.length;
+      c1.appendChild(el('div', 'meta', np + (np === 1 ? ' pieza' : ' piezas')));
       var primera = s.piezas && s.piezas[0];
       if (primera) {
         var d = el('div', 'body');
@@ -123,7 +124,8 @@
       var t = el('strong', null, pr.nombre);
       d.appendChild(t);
       if (pr.repo) d.appendChild(el('span', 'tag', pr.repo));
-      d.appendChild(el('div', 'meta', (pr.commits_7d || 'sin dato de commits') + ' · PRs: ' + (pr.pr_abiertas || '—')));
+      var limpia = function (v) { return (v || '').replace(/\.+$/, ''); };
+      d.appendChild(el('div', 'meta', 'commits 7 días: ' + (limpia(pr.commits_7d) || 'sin dato') + ' · PRs: ' + (limpia(pr.pr_abiertas) || '—')));
       if (pr.ultimos_commits && pr.ultimos_commits.length) {
         var u = el('ul');
         pr.ultimos_commits.slice(0, 2).forEach(function (c) {
