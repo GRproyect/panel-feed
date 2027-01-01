@@ -1,4 +1,4 @@
-/* panel-feed / briefings.js - generado por Instinct - 2027-01-01T20:50:20+01:00 - no editar a mano */
+/* panel-feed / briefings.js - generado por Instinct - 2027-01-01T08:32:00+01:00 - no editar a mano */
 window.MI_PANEL_FEED_BRIEFINGS = {
  "schema": 1,
  "fecha": "2027-01-01",
