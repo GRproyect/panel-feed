@@ -1,9 +1,9 @@
-/* panel-feed / briefings.js - generado por Instinct - 2027-01-01T08:32:00+01:00 - no editar a mano */
+/* panel-feed / briefings.js - generado por Instinct - 2027-01-02T08:33:19+01:00 - no editar a mano */
 window.MI_PANEL_FEED_BRIEFINGS = {
  "schema": 1,
- "fecha": "2027-01-01",
- "actualizado": "2027-01-01T08:32:00+01:00",
- "titulo": "Briefings de Victor · viernes 1 de enero de 2027",
+ "fecha": "2027-01-02",
+ "actualizado": "2027-01-02T08:33:19+01:00",
+ "titulo": "Briefings de Victor · sábado 2 de enero de 2027",
  "intro": "Cuatro briefings diarios: mini-clase de IA y desarrollo, actualidad mundial, IA y hoteles, y Barcelona. Cada pieza lleva su cuerpo y sus fuentes.",
  "secciones": [
   {
@@ -12,12 +12,13 @@ window.MI_PANEL_FEED_BRIEFINGS = {
    "intro": "",
    "piezas": [
     {
-     "titular": "Cuando el servidor dice \"espera\": reintentos con backoff y jitter",
-     "cuerpo": "**CONCEPTO:** backoff exponencial con jitter (y respetar Retry-After)\n\nUn reintento parece la decisión más simple del mundo: si la llamada falla, la repito. El problema es que el momento en que falla suele ser el momento en que el otro lado está saturado, y entonces el reintento no arregla nada: añade carga justo donde no cabe. Amazon lo dice en su guía de reintentos: no siempre es seguro reintentar, porque un reintento puede aumentar la carga de un sistema que ya está fallando por sobrecarga.\n\nLa primera regla es esperar cada vez más: 1 segundo, 2, 4, 8, con un tope. La segunda es romper la correlación. Si veinte clientes fallan a la vez y todos esperan lo mismo, todos vuelven a la vez, y el servidor recibe el mismo pico otra vez. Eso es lo que arregla el jitter: en lugar de esperar el tiempo exacto, se espera un valor aleatorio entre cero y ese tiempo. Los clientes se reparten y el pico se aplana.\n\nLa tercera regla es obedecer al servidor. Cuando responde 429 o 503 puede mandar una cabecera Retry-After, en segundos o como fecha HTTP; OpenAI, por ejemplo, la incluye junto a retry-after-ms y sus SDK ya reintentan con backoff exponencial. Si el servidor te dice cuándo volver, tu espera es el mayor de los dos: tu backoff o lo que él pida.\n\n**EJEMPLO VESPERBOOK**\n\nVesperBook sincroniza cada noche las reservas con el channel manager y, a las 02:00, manda un lote de 200 cambios. La API responde 429 en la mitad. Si los tres procesos del hotel reintentan a la vez con la misma espera fija, el channel manager recibe tres picos idénticos y vuelve a rechazar. Con backoff y jitter, cada proceso se separa solo, el lote termina antes y con menos llamadas, y el registro de sincronización no se llena de errores que en realidad eran reintentos propios.\n\n**EJERCICIO (12 MINUTOS)**\n\nGuarda esto como retry.py y ejecútalo con python3 retry.py. Solo biblioteca estándar; simula 24 peticiones que fallan a la vez contra un servidor que solo acepta 3 por segundo.\n\n[código y salida del ejercicio: en la página y en el correo]\n\n**Salida real al ejecutarlo, tal cual sale:**\n\nfija pico_reintentos= 21 intentos= 108 termina_en_segundo= 7 exponencial pico_reintentos= 21 intentos= 108 termina_en_segundo= 46 jitter pico_reintentos= 15 intentos= 68 termina_en_segundo= 11\n\n**Criterio de éxito:** los tres casos terminan y las cifras salen como arriba. Lo que hay que mirar es la columna del pico de reintentos y la de intentos totales. La espera fija acaba rápido (segundo 7) pero vuelve a golpear con 21 peticiones a la vez en cada ronda y gasta 108 intentos. El backoff exponencial sin jitter es el peor de los tres: mismo pico, mismos 108 intentos y 46 segundos, porque todos esperan lo mismo y siguen chocando. El jitter baja el pico a 15, gasta 68 intentos y termina en 11 segundos. Cambia SEMILLA y verás que las cifras del jitter se mueven; las otras dos no, porque no tienen azar.\n\n**FALLOS COMUNES**\n\n- Reintentar todo. Un 400, un 401 o un 404 no mejoran repitiendo; solo los fallos transitorios (429, 503, timeouts) merecen otro intento.\n\n- Reintentar sin tope ni presupuesto. Sin límite de intentos ni de tiempo total, un fallo se convierte en una tormenta que dura toda la noche.\n\n- Ignorar Retry-After. El servidor está diciendo cuándo volver; esperar menos es volver a chocar.\n\n- Reintentar un POST que no es idempotente. Si no hay clave de idempotencia, el reintento puede crear la reserva dos veces.\n\n- Sumar reintentos en capas. Cliente, SDK y proxy reintentando tres veces cada uno son 27 llamadas por una; se decide en un solo sitio.\n\n- Usar el mismo jitter en todos los procesos. Si la semilla es fija y compartida, el azar se vuelve correlación y el pico vuelve.\n\n**LÍMITE REAL**\n\nEl jitter reparte la carga, no la reduce: si el servidor no puede atender 24 peticiones en un minuto, ninguna estrategia las atiende. Lo que hace es evitar que tu propio reintento empeore el problema, y eso se mide con el tiempo total y con el número de intentos, no con la sensación de que \"ya no da error\". Además, el reintento necesita un techo: un plazo máximo por operación, después del cual se falla y se avisa. Sin ese techo, el sistema no falla rápido, que es lo único que permite enterarse.\n\n**FUENTES**\n\nAWS Builders' Library, timeouts, retries y backoff con jitter: por qué un reintento puede empeorar la sobrecarga, la correlación entre clientes y el papel del jitter.\n\nOpenAI, guía de límites de uso: 429 rate_limit_error, cabeceras Retry-After y retry-after-ms, y reintentos con backoff exponencial en sus SDK.\n\nConsultadas el 1 de enero de 2027.",
-     "fuente_url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+     "titular": "Qué entra en la ventana: presupuesto de contexto y hechos fijados",
+     "cuerpo": "**CONCEPTO:** presupuesto de contexto con hechos fijados (pinned facts) y compactación por resumen\n\nEn cada llamada al modelo viaja mucho más de lo que parece: el prompt de sistema, las definiciones de las herramientas, el historial de la conversación, los documentos recuperados y la respuesta que va a escribir. Todo eso cuenta en la misma ventana. La documentación de Anthropic lo dice sin rodeos: la ventana es memoria de trabajo, y más contexto no es automáticamente mejor, porque según crece el número de tokens la precisión y la capacidad de recordar bajan. A eso lo llaman context rot.\n\nDe ahí sale la idea que ordena todo lo demás: el contexto es un recurso finito con rendimientos decrecientes, y el modelo tiene un presupuesto de atención que cada token nuevo va gastando. La pregunta útil no es cuánto cabe, sino qué tiene que estar. En la práctica se resuelve con tres piezas: un presupuesto decidido de antemano, unos hechos fijados que no se pueden perder nunca (identificadores, fechas, promesas, restricciones) y una compactación del resto, que es resumir lo viejo y seguir con el resumen en lugar del historial entero.\n\nCompactar tiene trampa. Anthropic avisa de que una compactación demasiado agresiva pierde contexto sutil que luego resulta importante, y recomienda empezar por lo más seguro: borrar resultados de herramientas que ya no hacen falta, en vez de reescribir la conversación. Y una ventana más grande no elimina el problema: sigue habiendo degradación, y cada token se paga. En la API de OpenAI, encadenar respuestas con previous_response_id mantiene la conversación, pero todos los tokens de entrada anteriores se siguen facturando.\n\n**EJEMPLO VESPERBOOK**\n\nUn turno de recepción son cuarenta mensajes y tres datos que no pueden caerse: el código de reserva, la alergia de la niña y la salida tardía concedida. Si el asistente recorta por antigüedad, a media tarde sigue sabiendo qué le preguntaron sobre el desayuno y ya no sabe que hay una alergia declarada. Ese es el fallo que importa: no rompe nada visible, simplemente el asistente deja de recordar lo que tenía que recordar. Con los tres hechos fijados arriba del contexto y el resto resumido, el mismo presupuesto cubre el turno sin perder ninguno.\n\n**EJERCICIO (12 MINUTOS)**\n\nGuarda esto como ctx.py y ejecútalo con python3 ctx.py. Solo biblioteca estándar. Simula un turno de 40 mensajes, un presupuesto de 900 tokens estimados (cuatro caracteres por token) y tres formas de llenar la ventana: por antigüedad, por antigüedad más hechos fijados, y con hechos fijados más resumen de lo descartado.\n\n[código y salida del ejercicio: en la página y en el correo]\n\n**Salida real al ejecutarlo, tal cual sale:**\n\nA FIFO tokens= 898/900 mensajes=44 conserva=1/3 ['salida 14:00 domingo'] B FIFO + fijos tokens= 894/900 mensajes=43 conserva=3/3 ['código RB-4821', 'alergia', 'salida 14:00 domingo'] C fijos + resumen tokens= 894/900 mensajes=31 conserva=3/3 ['código RB-4821', 'alergia', 'salida 14:00 domingo']\n\n**Criterio de éxito:** los tres casos respetan el presupuesto y las tres líneas salen como arriba. Lo que hay que mirar es la columna conserva. La estrategia A, pura antigüedad, gasta 898 tokens y mete 44 mensajes, pero solo conserva uno de los tres hechos: la salida tardía, porque está al final. El código de reserva y la alergia se han caído por el principio. La B conserva los tres con 894 tokens, pero el resto del turno queda sin contexto: sabe los hechos y no sabe qué se habló. La C conserva los tres, gasta lo mismo y además lleva un resumen de los mensajes descartados, así que el asistente puede responder sin inventar. Cambia BUDGET a 300 y verás que la A pierde también la salida tardía; cambia el orden de los mensajes y verás que la A conserva hechos distintos sin haber decidido cuáles.\n\n**FALLOS COMUNES**\n\n- Contar caracteres como si fueran tokens exactos. Cuatro por token es una estimación de trabajo; el tokenizador real cambia según el idioma y el contenido, y en español se queda corta más a menudo de lo que parece.\n\n- Fijar demasiado. Si el bloque de hechos crece sin tope, se come el presupuesto y empuja fuera lo reciente, que es justo lo que el huésped acaba de decir.\n\n- Resumir sin conservar identificadores. Un resumen que dice \"reserva a nombre de la señora\" ha perdido RB-4821, y sin el código no se puede actuar.\n\n- Compactar solo cuando ya no cabe. La calidad cae antes de llegar al límite; cuando el contexto está lleno, el daño ya está hecho.\n\n- Olvidar lo que también ocupa. Las definiciones de herramientas y los esquemas de salida van en la misma ventana; un catálogo de veinte herramientas gasta presupuesto antes de la primera palabra.\n\n- Confiar en que una ventana enorme lo arregla. Más espacio retrasa el problema y sube la factura; no devuelve la atención.\n\n**LÍMITE REAL**\n\nLa estimación de cuatro caracteres por token sirve para decidir, no para medir: si el presupuesto es crítico, se cuenta con el tokenizador real o con la API de conteo del proveedor. El resumen es pérdida por definición: siempre hay algo que se queda fuera, y lo que se queda fuera no se puede recuperar después. Y los hechos fijados hay que elegirlos con una regla escrita, no preguntándole al modelo cuáles le parecen importantes, porque esa respuesta cambia con la redacción. Nada de esto arregla tampoco a un modelo que ignora el contexto que tiene: el presupuesto decide qué entra, no garantiza que se use.\n\n**FUENTES**\n\nAnthropic, ingeniería, Effective context engineering for AI agents (29 de septiembre de 2025): el contexto como recurso finito, el presupuesto de atención, el context rot y la compactación, incluido el borrado de resultados de herramientas como primer paso.\n\nAnthropic, documentación, Context windows: qué cuenta en la ventana (prompt de sistema, mensajes, definiciones de herramientas y la propia respuesta), la compactación en servidor como estrategia principal y la API de conteo de tokens.\n\nOpenAI, documentación, Conversation state: gestión manual del historial, previous_response_id y compactación en servidor; los tokens de entrada anteriores se siguen facturando.\n\nConsultadas el 2 de enero de 2027.",
+     "fuente_url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
      "fuentes": [
-      "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
-      "https://platform.openai.com/docs/guides/rate-limits"
+      "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "https://docs.anthropic.com/en/docs/build-with-claude/context-windows",
+      "https://platform.openai.com/docs/guides/conversation-state"
      ]
     }
    ]
@@ -28,67 +29,67 @@ window.MI_PANEL_FEED_BRIEFINGS = {
    "intro": "",
    "piezas": [
     {
-     "titular": "Al menos 60 muertos por una avalancha que sepultó un pueblo de Cachemira",
-     "cuerpo": "Una gran avalancha ha matado al menos a 60 personas en una aldea remota de la Cachemira administrada por India, según los balances difundidos este viernes. El ministro federal Jitendra Singh elevó la cifra a 65 y advirtió de que la recuperación de cuerpos \"está resultando difícil\" por las condiciones meteorológicas extremas. La Fuerza Aérea india ha desplegado helicópteros Chinook en la zona de Gurez y Sonarwein para evacuar heridos y trasladar equipos de rescate. El suceso pone el foco en la falta de previsión en zonas de montaña que se han abierto al turismo sin infraestructura de alerta.",
-     "fuente_url": "https://www.bbc.com/news/articles/cw0778394981o",
+     "titular": "EE UU e Israel reanudan la guerra contra Irán con una oleada de ataques",
+     "cuerpo": "Las explosiones empezaron a reportarse en Teherán, Mashad e Isfahán hacia las 22.15 GMT del viernes. Trump confirmó un ataque \"de misiles, aéreo y con drones\", el Ejército israelí dijo que reanuda los bombardeos para degradar el programa nuclear y el Mando Central estadounidense anunció el inicio de \"operaciones de combate importantes\" contra la Guardia Revolucionaria. Es la reanudación de una guerra que empezó hace casi un año y que ya ha pesado sobre la economía global: el conflicto arrancó en febrero con un ataque conjunto que mató al entonces líder supremo, Alí Jameneí, y desde entonces los balances oficiales hablan de miles de muertos en Irán y en otros puntos de Oriente Próximo, cifra que los expertos consideran corta.",
+     "fuente_url": "https://www.bbc.com/news/articles/ck9ddqxx042do",
      "fuentes": [
-      "https://www.bbc.com/news/articles/cw0778394981o"
+      "https://www.bbc.com/news/articles/ck9ddqxx042do"
      ]
     },
     {
-     "titular": "Trump sube otros diez puntos los aranceles a los coches canadienses",
-     "cuerpo": "El presidente estadounidense firmó el jueves una proclamación que eleva del 25 % al 35 % los aranceles a los vehículos canadienses, con entrada en vigor en una semana. El primer ministro de Canadá, Mark Carney, calificó la medida de \"totalmente injustificada\". Es una escalada en una guerra comercial entre dos socios del tratado de libre comercio que comparten cadenas de producción: buena parte de los coches que se venden en EE UU cruzan la frontera varias veces antes de estar terminados, así que el arancel acaba grabando también al fabricante estadounidense.",
-     "fuente_url": "https://www.bbc.com/news/articles/cxr556j571y1o",
+     "titular": "Irán responde con misiles y el mando militar promete una respuesta \"aplastante\"",
+     "cuerpo": "El mando conjunto iraní anunció una respuesta \"contundente y decisiva\", y desde entonces se han reportado misiles hacia Israel, con sirenas en buena parte del país, explosiones en Dubái y amenazas de misiles atendidas por Jordania, Kuwait y Arabia Saudí, que dice haber interceptado dos balísticos. El alcance real del daño es difícil de verificar: BBC Verify ha confirmado vídeos de una gran columna de humo en Mashad y de un edificio dañado y un incendio en un complejo de viviendas de Teherán. El Gobierno británico ha dicho que sus bases en la región no se usaron en los ataques.",
+     "fuente_url": "https://www.bbc.com/news/articles/ck9ddqxx042do",
      "fuentes": [
-      "https://www.bbc.com/news/articles/cxr556j571y1o"
+      "https://www.bbc.com/news/articles/ck9ddqxx042do"
      ]
     },
     {
-     "titular": "Trump dice que no hay \"nada inminente\" contra Irán",
-     "cuerpo": "El presidente de EE UU afirmó en Mar-a-Lago que no hay planes inmediatos de nuevos ataques a Irán, después de que se publicara que sopesaba reanudar la ofensiva, y se limitó a decir que Teherán \"se está portando mal\". El estrecho de Ormuz sigue gravemente restringido por la guerra entre EE UU e Irán, con petroleros incendiados por minas en los últimos días. La lectura práctica es que la fase abierta se aparca, pero el tráfico marítimo no vuelve a la normalidad: el coste del seguro y los desvíos siguen ahí.",
-     "fuente_url": "https://www.bbc.com/news/articles/ckeqqr4qwpv7o",
+     "titular": "El objetivo era Jameneí: Trump habla de un 50 % o 70 % de que esté muerto",
+     "cuerpo": "Según El País, el ataque buscaba repetir el guion con el que empezó la guerra: descabezar el régimen. Trump dijo al New York Times que hay una probabilidad \"del 50 %, quizá del 70 %\" de que hayan muerto el líder supremo, Mojtaba Jameneí, y el jefe de la Guardia Revolucionaria, y que se sabrá \"en las próximas 24 o 48 horas\", cuando aparezca el cuerpo. Los canales de Telegram iraníes difundían en las primeras horas nombres de otros posibles objetivos, entre ellos el presidente del Parlamento, Mohamed Baqer Qalibaf, principal negociador con Estados Unidos. La televisión estatal iraní ha confirmado la muerte de Sayed Jalili, exnegociador nuclear y asesor del líder supremo, junto a su familia, y el Mando Central ha confirmado que lanzó la llamada \"madre de todas las bombas\" (GBU-43, 9,8 toneladas) sobre una isla iraní en las primeras horas.",
+     "fuente_url": "https://elpais.com/internacional/2027-01-02/el-lider-supremo-irani-mojtaba-jamenei-era-el-objetivo-del-nuevo-ataque-de-ee-uu-contra-iran.html",
      "fuentes": [
-      "https://www.bbc.com/news/articles/ckeqqr4qwpv7o"
+      "https://elpais.com/internacional/2027-01-02/el-lider-supremo-irani-mojtaba-jamenei-era-el-objetivo-del-nuevo-ataque-de-ee-uu-contra-iran.html"
      ]
     },
     {
-     "titular": "Tres desaparecidos, dos de ellos indios, tras el impacto de un proyectil en un petrolero en Ormuz",
-     "cuerpo": "El petrolero MT AL FAYA, con bandera de Liberia y 13 marineros indios a bordo, fue alcanzado el jueves por un proyectil cuando se dirigía a Fujairah para cruzar el estrecho de Ormuz, según el ministro indio de Puertos y Navegación, Sarbananda Sonowal. El resto de la tripulación está localizada; siguen desaparecidos dos indios y un tripulante de otra nacionalidad. El dato humano aterriza una semana de cifras sobre barcos: cada impacto en Ormuz se juega con gente a bordo.",
-     "fuente_url": "https://www.dawn.com/news/2055203/2-indians-among-3-missing-after-strait-of-hormuz-tanker-attack",
+     "titular": "Cuba defiende que sus drones eran \"defensivos\" y muestra el complejo bombardeado",
+     "cuerpo": "En una visita de prensa al complejo militar-industrial Granma, en La Habana, el capitán Lázaro Hernández Gómez dijo que el sitio albergaba hasta 30 drones aéreos y 50 navales y que no podían usarse \"de ninguna manera\" para atacar. Trump justificó el bombardeo diciendo que allí se desarrollaban \"armas ofensivas\", y el presidente cubano, Miguel Díaz-Canel, lo calificó de \"difamatorio y falso\". En paralelo, funcionarios de inteligencia de EE UU enviaron al Congreso una carta con detalles desclasificados: Cuba prueba y produce vehículos submarinos no tripulados al menos desde 2024 y en 2026 hizo peticiones más urgentes de drones a un país que no identifican.",
+     "fuente_url": "https://www.bbc.com/news/articles/c94ggked2rzjo",
      "fuentes": [
-      "https://www.dawn.com/news/2055203/2-indians-among-3-missing-after-strait-of-hormuz-tanker-attack"
+      "https://www.bbc.com/news/articles/c94ggked2rzjo"
      ]
     },
     {
-     "titular": "Un tornado arrasa Altadena y el temporal desluce el Año Nuevo en California",
-     "cuerpo": "Un tornado tocó tierra en el área de Los Ángeles, en el barrio de Altadena, mientras un temporal potente seguía ganando fuerza en Nochevieja y ha obligado a suspender celebraciones en el sur del estado. Las imágenes muestran autocaravanas destruidas y árboles caídos, y al menos una persona resultó herida, según las autoridades locales. El episodio llega después de que el desfile de las Rosas de Pasadena se aplazara por primera vez en su historia a causa del mismo temporal.",
-     "fuente_url": "https://www.bbc.com/news/articles/cw622g1xkmn2o",
+     "titular": "Taiwán teme un efecto dominó tras Cuba e Irán",
+     "cuerpo": "\"Taiwán es Taiwán\" es el mantra que repiten las autoridades de la isla desde el ataque de EE UU a Cuba, el lunes. El detonante no es solo el precedente de una isla atacada sin respaldo internacional y sin amenaza inminente: el 28 de diciembre, horas antes del bombardeo de La Habana, Trump escribió en Truth Social que \"casi todos los chips se hacen en China (¡Taiwán!)\", y el exembajador Nicholas Burns lo calificó como un \"cambio radical\" de la política estadounidense. Los expertos en la región coinciden en que un ataque chino no sería inminente, pero sí ven un precedente cómodo para Pekín. Por ley, Washington está obligado a vender armamento a la isla, y Pekín protesta cada vez que se aprueba un paquete militar.",
+     "fuente_url": "https://elpais.com/us/2027-01-02/taiwan-teme-un-efecto-domino-tras-el-ataque-de-trump-a-cuba.html",
      "fuentes": [
-      "https://www.bbc.com/news/articles/cw622g1xkmn2o"
+      "https://elpais.com/us/2027-01-02/taiwan-teme-un-efecto-domino-tras-el-ataque-de-trump-a-cuba.html"
      ]
     },
     {
-     "titular": "Trump dice que trabajan para sacar a los estadounidenses varados en Cuba y menciona una alerta sobre drones contra Mar-a-Lago",
-     "cuerpo": "El presidente aseguró en una entrevista con NBC News que su administración \"está trabajando para sacarlos\", en referencia a los miles de estadounidenses bloqueados en la isla tras el ataque militar de esta semana. En la misma entrevista dijo que le habían informado de inteligencia israelí según la cual drones cubanos podrían atacar su residencia de Mar-a-Lago, una afirmación que el ex primer ministro israelí Benjamín Netanyahu negó conocer. La mezcla de evacuación humanitaria y acusación sin pruebas públicas es lo que más incomoda a los aliados.",
-     "fuente_url": "https://www.bbc.com/news/articles/c6d99l5721g3o",
+     "titular": "Los vecinos de Gurez cavaron cuatro días sin que la avalancha se supiera",
+     "cuerpo": "La avalancha golpeó el 27 de diciembre la aldea de Gurez, en la Cachemira administrada por India, y la falta de conectividad y las carreteras cortadas impidieron que la noticia saliera: los vecinos que llegaron primero pasaron cuatro días buscando supervivientes en la nieve antes de que el mundo lo supiera. El Ejército indio, la policía y la administración local siguen trabajando en la zona. El balance de las avalanchas de esos días en Cachemira supera ya las 72 víctimas mortales.",
+     "fuente_url": "https://www.bbc.com/news/articles/cmx22q790zl6o",
      "fuentes": [
-      "https://www.bbc.com/news/articles/c6d99l5721g3o"
+      "https://www.bbc.com/news/articles/cmx22q790zl6o"
      ]
     },
     {
-     "titular": "El sector del tráfico entra en punto muerto por el ciberataque a la DGT",
-     "cuerpo": "El incidente detectado el 21 de diciembre ha obligado a posponer matriculaciones, registros de la ITV, el pago de multas y los controles en calles y carreteras, según El País. La DGT recupera trámites poco a poco, pero el atasco se ha trasladado a gestorías, concesionarios y autoescuelas, que trabajan sin saber cuándo volverá la normalidad. Es el coste que no se ve de un ciberataque: no es solo el servicio caído, es la cadena entera que depende de él.",
-     "fuente_url": "https://elpais.com/espana/2027-01-01/el-sector-del-trafico-entra-en-punto-muerto-tras-el-ciberataque-a-la-dgt.html",
+     "titular": "Explosión de un camión en el East Village de Nueva York: ocho heridos",
+     "cuerpo": "El estallido se produjo hacia las 11.32 hora local en el barrio del East Village, en Manhattan, y se oyó a varias manzanas. La policía dice que la causa aparente fue una bombona de propano acoplada a un hornillo improvisado dentro del camión, que fue \"accidental\" y que no hay indicios de intención delictiva; la persona que manejaba el hornillo está detenida. Ocho personas resultaron heridas, dos de ellas graves, y el operativo movilizó a 130 efectivos de bomberos y ambulancias.",
+     "fuente_url": "https://www.bbc.com/news/articles/ck3008qlzrg3o",
      "fuentes": [
-      "https://elpais.com/espana/2027-01-01/el-sector-del-trafico-entra-en-punto-muerto-tras-el-ciberataque-a-la-dgt.html"
+      "https://www.bbc.com/news/articles/ck3008qlzrg3o"
      ]
     },
     {
-     "titular": "El mundo despide 2026 con fuegos artificiales, drones y disturbios en algunas ciudades",
-     "cuerpo": "Londres, Río, Sídney y Nueva York recibieron 2027 con fuegos artificiales y espectáculos de drones, mientras en otras ciudades las celebraciones acabaron con disturbios y detenciones. Al Jazeera recoge en una galería las imágenes de la noche, de las campanadas a los conciertos multitudinarios. El contraste entre el espectáculo y los incidentes resume el año que empieza: capacidad de organizar eventos masivos y dificultad para gestionar lo que pasa en las calles.",
-     "fuente_url": "https://www.aljazeera.com/gallery/2027/1/1/photos-world-welcomes-2027-with-fireworks-music-and-tradition",
+     "titular": "España arranca el año con el calendario judicial como primera página",
+     "cuerpo": "El año empieza en los tribunales con la misma intensidad con la que acabó 2026, según El País. La Audiencia Nacional debe decidir si imputa al PSOE como persona jurídica en el caso Leire Díez, que reanuda este enero los interrogatorios de la exmilitante socialista y de Santos Cerdán; José Luis Rodríguez Zapatero está citado a declarar como imputado el 26 de febrero, y sobre Feijóo, que prevé ser investido presidente en menos de quince días, planea la decisión del tribunal sobre el ingreso en prisión del exministro Jorge Fernández Díaz. La jueza María Tardón ha citado además a declarar en enero, como testigos, a siete altos cargos por la entrada masiva en Ceuta del 30 y 31 de julio.",
+     "fuente_url": "https://elpais.com/espana/2027-01-02/la-intensa-agenda-judicial-marca-el-arranque-de-la-nueva-legislatura-con-el-psoe-en-el-disparadero.html",
      "fuentes": [
-      "https://www.aljazeera.com/gallery/2027/1/1/photos-world-welcomes-2027-with-fireworks-music-and-tradition"
+      "https://elpais.com/espana/2027-01-02/la-intensa-agenda-judicial-marca-el-arranque-de-la-nueva-legislatura-con-el-psoe-en-el-disparadero.html"
      ]
     }
    ]
@@ -96,35 +97,36 @@ window.MI_PANEL_FEED_BRIEFINGS = {
   {
    "id": "briefing-ia-y-hoteles",
    "titulo": "Briefing IA y hoteles",
-   "intro": "El año que acaba deja una pista incómoda: hablamos mucho de IA, pero lo que de verdad se leyó fue la distribución. Y el golfo Pérsico, que era el ejemplo de destino blindado, cierra 2026 con una caída de llegadas de casi la mitad.\n\n**LA DEL DÍA**",
+   "intro": "El año empieza con dos avisos poco festivos: en EE UU los hoteleros van a tener más viajeros de empresa y menos margen, y en Baleares la temporada ya está vendida en un 19 % antes de empezar. Y desde ayer, dos baterías externas por pasajero y ninguna de más de 100 Wh.\n\n**LA DEL DÍA**",
    "piezas": [
     {
-     "titular": "Lo que el sector leyó de verdad en 2026: distribución por delante de la IA",
-     "cuerpo": "**Qué pasa:** Martin Soler publica en Hospitality Net (31 de diciembre) su repaso anual de los artículos más leídos en la prensa hotelera, y el resultado contradice la conversación dominante. La ansiedad por la distribución sube al primer puesto, las marcas hoteleras duplican su peso hasta el 19 % de los temas más leídos y la IA cae al tercer lugar pese a que se publicó más sobre ella que nunca. Su lectura: lo que preocupa al que gestiona un hotel no es qué puede hacer un modelo, sino quién controla la demanda y a qué precio.\n\n**Por qué importa:** separa la conversación de proveedores de la conversación de operadores. Si el tema más leído es distribución, el presupuesto y la atención se van a canales, comisiones y posicionamiento; la IA entra como herramienta para eso, no como fin. Para quien vende software, es un aviso: el argumento \"tenemos IA\" no abre puertas si no toca la cuenta de explotación.\n\n**Impacto estimado:** alto en discurso comercial; bajo en operación diaria.\n\n**Caveat:** es un análisis de un consultor a partir de los artículos más leídos en medios del sector, no una encuesta a hoteleros; mide interés editorial, no intención de compra.\n\n**Para VesperBook:** si la distribución manda, el argumento para un independiente no es \"recepción con IA\", es \"menos fricción en la venta directa y menos dependencia del canal\". La herramienta de recepción entra como consecuencia, no como titular.\n\n**Para VesperMind:** en lujo la distribución pesa menos porque la relación pesa más, pero el mismo aviso sirve: la tecnología se justifica por el huésped que vuelve, no por la función que enseña.",
-     "fuente_url": "https://www.hospitalitynet.org/opinion/4136266/we-spent-the-year-talking-about-ai-and-worrying-about-distribution",
+     "titular": "Más viajeros de empresa, menos margen: el aviso de CoStar para 2027 en EE UU",
+     "cuerpo": "**Qué pasa:** Skift recoge el arranque de año del mercado estadounidense con una paradoja que sirve de manual. Los hoteleros entran en 2027 con más viajeros de negocios, demanda sostenida en lujo y upscale y casi ninguna competencia de obra nueva, y aun así esperan poca ganancia extra: el beneficio bruto por habitación disponible subirá un 2,8 %, frente al 5,8 % de 2026, según CoStar. El RevPAR crecerá un 2,7 %, menos de la mitad del 5,9 % estimado para 2026, y los propietarios consultados por Truist Securities en diciembre dicen que necesitan subir el ingreso total por habitación entre un 2,5 % y un 4,5 % solo para mantener el margen.\n\n**Por qué importa:** es la diferencia entre ocupación y rentabilidad, la misma que se vio en el golfo esta semana. La demanda no es el problema; la estructura de costes sí. Cuando el coste sube más que la tarifa, un hotel puede tener el mejor año de su historia en habitaciones vendidas y peor resultado que el anterior. Y eso cambia la conversación de presupuesto: se protege el margen, no el volumen.\n\n**Impacto estimado:** alto en planificación anual; bajo en operación diaria.\n\n**Caveat:** son previsiones (CoStar y Tourism Economics) y una encuesta a propietarios de Truist, no resultados cerrados; el artículo de Skift está parcialmente tras el muro y Marriott da su horquilla preliminar propia, del 3,5 % al 4,5 % global.\n\n**Para VesperBook:** si el año va de margen, el argumento para un independiente es coste por reserva y trabajo que se quita de encima, no una función nueva. Un panel que enseñe ocupación sin ingreso total por habitación cuenta media historia.\n\n**Para VesperMind:** en lujo el margen se defiende con precio y con huésped que repite, no con descuento. La tecnología que ayuda es la que sostiene la relación cuando el equipo va justo de tiempo.",
+     "fuente_url": "https://skift.com/2027/01/01/u-s-hotels-face-a-profit-squeeze-in-2027-despite-more-business-travelers/",
      "fuentes": [
-      "https://www.hospitalitynet.org/opinion/4136266/we-spent-the-year-talking-about-ai-and-worrying-about-distribution"
+      "https://skift.com/2027/01/01/u-s-hotels-face-a-profit-squeeze-in-2027-despite-more-business-travelers/"
      ]
     },
     {
-     "titular": "El golfo Pérsico cierra 2026 con casi la mitad de llegadas internacionales menos",
-     "cuerpo": "**Qué pasa:** Skift publica (1 de enero) el balance del turismo del golfo y el dato es duro: las llegadas internacionales caerán alrededor de un 44 % en 2026, según Tourism Economics, después de que la guerra entre EE UU e Irán cerrara el espacio aéreo, recortara capacidad de vuelo y disparara las advertencias de viaje en los mercados emisores occidentales. Las tarifas y los beneficios han caído con fuerza incluso donde las habitaciones siguen llenas, y ningún mercado del golfo recuperará en 2027 la ocupación de 2025. Lo que ha sostenido el sector han sido tres cosas: el gasto público, el turismo residencial interno y los hubs aéreos.\n\n**Por qué importa:** es el primer caso grande de un destino premium que aguanta con dinero público y demanda local mientras pierde al viajero internacional que llenaba sus tarifas. Para un hotel independiente europeo, la lección es de dependencia: la cuenta no se sostiene con ocupación si el precio se cae, y el colchón público no existe.\n\n**Caveat:** la previsión de llegadas es de Tourism Economics citada por Skift, no un dato cerrado de cierre de año; el resto del artículo está tras el muro de pago.\n\n**Para VesperBook:** la ocupación sin precio es una trampa. Un independiente necesita ver las dos cosas juntas en su panel, y saber cuánto de su ocupación viene de canales que le están comiendo el margen.\n\n**Para VesperMind:** el lujo del golfo se ha sostenido con residentes de alto poder adquisitivo. En Barcelona la cartera de huésped recurrente cumple esa función: es el colchón que no depende del vuelo.",
-     "fuente_url": "https://skift.com/2027/01/01/how-residents-airline-hubs-and-state-money-kept-gulf-tourism-afloat-in-2026/",
+     "titular": "Baleares arranca 2027 con 2,6 millones de noches ya reservadas",
+     "cuerpo": "**Qué pasa:** los hoteles de Baleares empiezan la temporada con 2,6 millones de pernoctaciones contratadas, el 19 % de las que comercializaron en todo 2026, según Tourinews a partir de la plataforma DataHotel de Dingus, con datos recopilados por Mallorcadiario.com a 14 de diciembre sobre 391 establecimientos. Mallorca concentró el 86 % de las pernoctaciones, con un alza de precio del 7,4 % que llega a rozar el 13 % en el norte de la isla. En la contratación de 2027, las agencias online aportan ocho de cada diez reservas nuevas y crecen un 18,1 %, mientras los touroperadores siguen canalizando el 39 % de las noches. Los meses de los extremos suben: mayo un 8 %, septiembre un 5,9 %, abril un 4,4 % y octubre un 4,2 %. El mercado español es el que más crece, con un 24,2 % más de noches.\n\n**Por qué importa:** es el retrato de una temporada que se vende antes de empezar y con el canal online ganando peso en la reserva nueva. Para un hotel pequeño, la lectura práctica es doble: la antelación ya no es una ventaja de los grandes y la dependencia del touroperador sigue ahí, con el 39 % de las noches.\n\n**Caveat:** son datos de una plataforma de gestión (Dingus) recogidos por un medio local, no estadística oficial; la muestra son 391 establecimientos y la foto es a 14 de diciembre.\n\n**Para VesperBook:** la venta anticipada es donde se decide el margen del verano. Ver qué se vendió, por qué canal y a qué precio, en enero y no en junio, es la diferencia entre gestionar y enterarse.\n\n**Para VesperMind:** con la temporada vendida de antemano, el margen de mejora en lujo está en el huésped que vuelve y en lo que se le ofrece antes de llegar, no en captar más volumen.",
+     "fuente_url": "https://www.tourinews.es/empresas-turismo/los-hoteles-de-baleares-ya-suman-26-millones-de-reservas-para-2027-mas-de-la-mitad-a-traves-de-touroperadores_4496322_102.html",
      "fuentes": [
-      "https://skift.com/2027/01/01/how-residents-airline-hubs-and-state-money-kept-gulf-tourism-afloat-in-2026/"
+      "https://www.tourinews.es/empresas-turismo/los-hoteles-de-baleares-ya-suman-26-millones-de-reservas-para-2027-mas-de-la-mitad-a-traves-de-touroperadores_4496322_102.html"
      ]
     },
     {
-     "titular": "Los datos que más se leyeron en 2026: agentes de IA y el enfado con viajar a EE UU",
-     "cuerpo": "**Qué pasa:** PhocusWire recopila (31 de diciembre) los diez trabajos de Phocuswright más leídos del año. Los temas dominantes son la IA agéntica y los cambios que se le vienen encima a las agencias online, y entre los datos sueltos que resume hay uno especialmente útil: cuatro de cada diez viajeros de Reino Unido, Francia y Alemania se sienten menos cómodos viajando a Estados Unidos que hace un año.\n\n**Por qué importa:** el dato del enfado mide otra cosa que un conflicto: mide cómo un destino pierde demanda por percepción, no por precio. Y la IA agéntica en las agencias anuncia el mismo cambio que ya se ve en la reserva directa: menos clics, más decisiones delegadas a un sistema, y más peso de la información que el hotel publica.\n\n**Caveat:** es una selección editorial de lo más leído, no un informe nuevo; las cifras vienen de trabajos de Phocuswright publicados a lo largo del año y el resumen no detalla metodología por estudio.\n\n**Para VesperBook:** si el agente recomienda, la ficha del hotel en los canales es la que decide. Revisar cómo aparece el hotel en las agencias online vale más que otra función nueva.\n\n**Para VesperMind:** el mismo mecanismo, en pequeño: el huésped que delega en un asistente necesita que la información que el hotel publica sea exacta. Un dato mal puesto en la web es una promesa que recepción tendrá que deshacer.",
-     "fuente_url": "https://www.phocuswire.com/news/online/phocuswright-research-roundup-2026",
+     "titular": "Desde el 1 de enero, dos baterías externas por pasajero y ninguna por encima de 100 Wh",
+     "cuerpo": "**Qué pasa:** la 68.ª edición del reglamento de mercancías peligrosas de la IATA, en vigor desde ayer, limita a dos las baterías externas o power banks que cada pasajero y cada tripulante puede llevar a bordo, y prohíbe las de más de 100 Wh; la revisión también baja de 20 a 18 el número máximo de baterías de repuesto. Varias aerolíneas ya aplicaban reglas parecidas: el grupo Lufthansa exige que los cargadores portátiles queden accesibles y a la vista.\n\n**Por qué importa:** es una norma que el huésped descubre en el aeropuerto, no en el hotel, y que le afecta justo cuando lleva el móvil, la tablet y la cámara. Para un hotel con préstamo de baterías, servicio de traslado o consigna, es una pregunta nueva en recepción desde esta semana.\n\n**Caveat:** la regla es de la IATA y la aplican las aerolíneas; el detalle de cómo se comprueba en cada compañía y aeropuerto varía, y la fuente consultada es secundaria (Tourinews y Euronews), no el texto del reglamento.\n\n**Para VesperBook:** si recepción presta power banks, conviene saber cuáles pasan de 100 Wh y tener una respuesta escrita para el huésped que pregunta si puede subir el suyo.\n\n**Para VesperMind:** un detalle de este tipo, resuelto antes de que el huésped llegue al aeropuerto, es exactamente el tipo de gesto que se recuerda.",
+     "fuente_url": "https://www.tourinews.es/empresas-turismo/la-iata-limita-a-dos-las-baterias-externas-por-pasajero-y-prohibe-los-de-mas-de-100-wh_4496325_102.html",
      "fuentes": [
-      "https://www.phocuswire.com/news/online/phocuswright-research-roundup-2026"
+      "https://www.tourinews.es/empresas-turismo/la-iata-limita-a-dos-las-baterias-externas-por-pasajero-y-prohibe-los-de-mas-de-100-wh_4496325_102.html",
+      "https://es.euronews.com/2026/12/30/iata-limitara-a-2-los-power-banks-por-pasajero-en-vuelos-desde-2027"
      ]
     },
     {
      "titular": "ESPAÑA Y EUROPA",
-     "cuerpo": "Hosteltur dedica la portada de Año Nuevo a los balances: los grandes temas que marcaron la actualidad turística en 2026, las diez palabras que resumen el sector (entre ellas \"agéntica\"), el efecto de la crisis aérea de Cuba en otros destinos del Caribe, el año de los cruceros entre el bloqueo de Ormuz y el auge de Canarias, y las aerolíneas que abrieron bases en España, con Wizz Air y Volotea como protagonistas. Ninguna de esas piezas tiene URL publicada e indexada todavía, así que van sin enlace y como aviso de portada.\n\nTecnoHotel: sin piezas nuevas. Su última entrada sigue siendo del 29 de diciembre y el feed no publica nada desde el 2 de diciembre.\n\nITH: sin noticias nuevas. Mantiene en agenda el DEPLOYTOUR Stakeholder Forum del 20 al 22 de enero y FITUR TechY.",
+     "cuerpo": "Hosteltur abre el año con la lista de las diez palabras que resumen el sector en 2026, con \"agéntica\" entre ellas, y con dos noticias de negocio: Hilton desembarca con su marca de apartamentos en República Dominicana y México, y el año arranca con las nuevas normas sobre baterías portátiles en los aviones, la misma que abre este briefing. También sigue arriba el conflicto laboral de Lufthansa, con dos de cada tres tripulantes de cabina rechazando el acuerdo.\n\nTecnoHotel publica hoy una entrevista con una tesis incómoda, \"si solo medimos el crecimiento turístico, terminamos gestionando para seguir creciendo\", y dos piezas de tendencias para 2027: las nuevas prioridades del viajero y las tres tendencias que marcarán el negocio hotelero en España. En su portada sigue la integración de Canary Technologies con Neobookings para voz y chat con IA, que es del 17 de diciembre y ya te conté entonces.\n\nITH no publica novedades. Mantiene en agenda el DEPLOYTOUR Stakeholder Forum del 20 al 22 de enero y FITUR TechY.",
      "fuente_url": "https://www.hosteltur.com/",
      "fuentes": [
       "https://www.hosteltur.com/",
@@ -137,47 +139,55 @@ window.MI_PANEL_FEED_BRIEFINGS = {
   {
    "id": "barcelona-hoy-y-agenda",
    "titulo": "Barcelona hoy y agenda",
-   "intro": "Arranca el año con la ciudad todavía en modo fiesta y con dos asuntos de fondo: la vivienda cooperativa en Gràcia, que acaba de dar un paso decisivo, y la resaca de la huelga de basuras de Badalona.",
+   "intro": "La ciudad arranca el año con dos obras en el centro de la conversación: el Zoo, que quiere abrir su primera gran área en noviembre, y la Rambla, que ya tiene fecha de preestreno. Y el balance de la Nochevieja en Catalunya.",
    "piezas": [
     {
-     "titular": "Sostre Cívic firma las arras para cooperativizar 17 viviendas de Gràcia",
-     "cuerpo": "La cooperativa Sostre Cívic y la propiedad de los dos bloques de La Rosa, en Gràcia, firmaron el miércoles por la noche el contrato de arras justo antes de que expirara el plazo de tanteo, según betevé. La operación avanza 200.000 euros y la compra debería formalizarse en un plazo de tres meses y medio. Para cerrarla, la cooperativa necesita que el Ayuntamiento aporte 1,5 millones de euros, y asegura que el consistorio ha mostrado voluntad de colaborar; además lanzará una campaña de captación de capital social.",
-     "fuente_url": "https://beteve.cat/economia/sostre-civic-signa-arres-cooperativitzar-la-rosa/",
+     "titular": "El Zoo acelera para estrenar en noviembre su primera gran área de la reforma",
+     "cuerpo": "La nueva zona naturalizada para los órix y las gacelas dama y dorca abrirá en noviembre, según El Periódico, y será la primera pieza de una transformación que seguirá con el resto de instalaciones entre 2028 y 2031. El Zoo ha enviado a sus cebras a Holanda, busca destino para los ñus e incorporará nuevas especies. La idea es pasar de animales en recintos a espacios naturalizados para especies incluidas en programas de conservación.",
+     "fuente_url": "https://www.elperiodico.com/es/barcelona/20270102/barcelona-zoo-animales-obras-instalaciones-137861013",
      "fuentes": [
-      "https://beteve.cat/economia/sostre-civic-signa-arres-cooperativitzar-la-rosa/"
+      "https://www.elperiodico.com/es/barcelona/20270102/barcelona-zoo-animales-obras-instalaciones-137861013"
      ]
     },
     {
-     "titular": "Barcelona derribará los restos de la antigua gasolinera Repsol de Verdaguer",
-     "cuerpo": "El Ayuntamiento ha aprobado el proyecto de demolición de lo que queda de la histórica estación de servicio de la avenida Diagonal con paseo de Sant Joan, en la plaza de Mossèn Jacint Verdaguer, con una inversión de casi 120.000 euros, según El Periódico. Los surtidores de Repsol cerraron en verano de 2022 al terminar la concesión, tras 25 años en servicio. Quedan cuatro depósitos subterráneos y una pequeña estructura, y la actuación incluye abrir los tanques, desgasificarlos, comprobar que no hay gases explosivos y limpiar el interior. La misma encomienda a BIMSA cubre otras siete estaciones de la ciudad, y la investigación del suelo corresponde a las antiguas concesionarias: Repsol, Cepsa, Galp y Shell.",
-     "fuente_url": "https://www.elperiodico.com/es/barcelona/20261230/barcelona-derribara-restos-antigua-gasolinera-137904938",
+     "titular": "La Rambla se preestrena el 5 y 6 de febrero con fuego, luz y música",
+     "cuerpo": "Una semana antes de la inauguración oficial, la Rambla será uno de los escenarios de Llum BCN, con un recorrido artístico que combina instalaciones de fuego, esculturas, elementos lumínicos y música. La compañía francesa Carabosse presenta \"Ramblejar entre les flames\", una propuesta para pasear y redescubrir el paseo después de cuatro años de obras.",
+     "fuente_url": "https://www.barcelona.cat/infobarcelona/es/fuego-luz-y-musica-en-el-espectaculo-de-preestreno-de-la-nueva-rambla_44262.html",
      "fuentes": [
-      "https://www.elperiodico.com/es/barcelona/20261230/barcelona-derribara-restos-antigua-gasolinera-137904938"
+      "https://www.barcelona.cat/infobarcelona/es/fuego-luz-y-musica-en-el-espectaculo-de-preestreno-de-la-nueva-rambla_44262.html"
      ]
     },
     {
-     "titular": "Badalona da por recuperada la normalidad tras la huelga de basuras",
-     "cuerpo": "El alcalde, Xavier García Albiol, aseguró el 31 de diciembre que la ciudad ha recuperado la normalidad después de retirar 2.500 toneladas de residuos acumulados durante la huelga de limpieza, según Metrópoli Abierta. Dos días antes había hablado de una recogida \"prácticamente normalizada\", así que el mensaje ha ido cerrando por fases: primero el servicio, ahora el volumen retirado.",
-     "fuente_url": "https://metropoliabierta.elespanol.com/gran-barcelona/20261231/albiol-asegura-badalona-recuperado-normalidad-retirado-toneladas-residuos-huelga-limpieza/1003742824419_0.html",
+     "titular": "La Nochevieja deja 63 detenidos en Catalunya, 22 por violencia machista o doméstica",
+     "cuerpo": "El balance de los Mossos y la Esquadra recoge 63 detenciones, 23 incendios en viviendas y ningún muerto ni herido grave en las carreteras catalanas, con un descenso del 52 % de los accidentes de tráfico respecto al año anterior. Los 22 arrestos por violencia machista o doméstica son la parte del balance que más se repite cada año.",
+     "fuente_url": "https://www.elperiodico.com/es/sociedad/20270101/nochevieja-cataluna-incidentes-112-mossos-esquadra-137968352",
      "fuentes": [
-      "https://metropoliabierta.elespanol.com/gran-barcelona/20261231/albiol-asegura-badalona-recuperado-normalidad-retirado-toneladas-residuos-huelga-limpieza/1003742824419_0.html"
+      "https://www.elperiodico.com/es/sociedad/20270101/nochevieja-cataluna-incidentes-112-mossos-esquadra-137968352"
      ]
     },
     {
-     "titular": "Reabre la piscina Mireia Belmonte de Badalona tras año y medio cerrada",
-     "cuerpo": "La piscina municipal Mireia Belmonte volvió a abrir después de un año y medio fuera de servicio y de una reforma integral de más de un millón de euros, según El Periódico. El cierre se había alargado por problemas de mantenimiento acumulados, y la reapertura devuelve a la ciudad una instalación deportiva de referencia en el barrio.",
-     "fuente_url": "https://www.elperiodico.com/es/barcelona/20261228/piscina-municipal-mireia-belmonte-badalona-ano-y-medio-cerrada-reforma-integral-millon-de-euros-137883657",
+     "titular": "Badalona construirá 19 viviendas sociales con un sistema modular",
+     "cuerpo": "Vilalta Studio y Rossco City han ganado el concurso público para levantar en Badalona un edificio de 19 viviendas sociales con un sistema modular industrializado, pensado para reducir plazos y costes sin repetir los modelos de prefabricado del pasado. El proyecto forma parte de la apuesta del área metropolitana por llevar calidad arquitectónica a la vivienda protegida.",
+     "fuente_url": "https://www.elperiodico.com/es/barcelona/20270101/badalona-tendra-19-viviendas-sociales-construidas-sistema-modular-industrializado-137794932",
      "fuentes": [
-      "https://www.elperiodico.com/es/barcelona/20261228/piscina-municipal-mireia-belmonte-badalona-ano-y-medio-cerrada-reforma-integral-millon-de-euros-137883657"
+      "https://www.elperiodico.com/es/barcelona/20270101/badalona-tendra-19-viviendas-sociales-construidas-sistema-modular-industrializado-137794932"
+     ]
+    },
+    {
+     "titular": "Mil pantallas nuevas en las paradas de bus",
+     "cuerpo": "TMB y el Ayuntamiento renuevan las 734 pantallas de información de las paradas de autobús con dispositivos más accesibles y más visuales, y amplían un 33 % las marquesinas con pantalla, con al menos 240 más. La información en tiempo real será más precisa y con datos avanzados del servicio.",
+     "fuente_url": "https://ajuntament.barcelona.cat/premsa/2026/12/30/tmb-i-lajuntament-de-barcelona-milloren-i-amplien-la-informacio-en-temps-real-amb-un-miler-de-noves-pantalles-digitals-a-les-parades-de-bus/",
+     "fuentes": [
+      "https://ajuntament.barcelona.cat/premsa/2026/12/30/tmb-i-lajuntament-de-barcelona-milloren-i-amplien-la-informacio-en-temps-real-amb-un-miler-de-noves-pantalles-digitals-a-les-parades-de-bus/"
      ]
     },
     {
      "titular": "AGENDA",
-     "cuerpo": "Cabalgata de Reyes, martes 5 de enero. Los Reyes llegarán por mar a bordo del pailebote Santa Eulàlia y desembarcarán en el Portal de la Pau a las 16.30. La cabalgata sale del parque de la Ciutadella a las 18.00 y mantiene el recorrido habitual: paseo de Colom con Via Laietana (18.35), monumento a Colom (18.55), Portal de Santa Madrona (19.10), Paral·lel con ronda de Sant Pau (19.30), Mercat de Sant Antoni (19.45), Sepúlveda con Comte Borrell (20.10), Sepúlveda con Entença (20.30), avenida de la Reina Maria Cristina (20.50) y avenida de Francesc Ferrer i Guàrdia (21.10). Habrá espacios reservados para personas con discapacidad que tengan la tarjeta acreditativa, y RTVE Catalunya la emite en directo desde las 19.00.",
-     "fuente_url": "https://www.rtve.es/catalunya/noticies/20261229/cavalcada-reis-barcelona-2027-horari-recorregut/17377355.shtml",
+     "cuerpo": "Cabalgata de Reyes, martes 5 de enero. Sigue en pie lo que te conté ayer: desembarco en el Portal de la Pau a las 16.30 y salida del parque de la Ciutadella a las 18.00, con el itinerario de siempre hasta la avenida de Francesc Ferrer i Guàrdia. El recorrido completo y los horarios, en la web del Ayuntamiento.\n\nLlum BCN, del 5 al 7 de febrero, con la Rambla como escenario de preestreno los días 5 y 6. El festival de luz llena varios barrios de instalaciones; el programa completo se publica en la web del festival.",
+     "fuente_url": "https://www.barcelona.cat/nadal/ca/els-reis-dorient/la-cavalcada-de-reis",
      "fuentes": [
-      "https://www.rtve.es/catalunya/noticies/20261229/cavalcada-reis-barcelona-2027-horari-recorregut/17377355.shtml",
-      "https://www.barcelona.cat/nadal/ca/els-reis-dorient/la-cavalcada-de-reis"
+      "https://www.barcelona.cat/nadal/ca/els-reis-dorient/la-cavalcada-de-reis",
+      "https://www.barcelona.cat/llumbcn/es/"
      ]
     }
    ]
