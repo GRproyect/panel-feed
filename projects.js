@@ -1,10 +1,10 @@
 window.MI_PANEL_FEED_PROJECTS = {
   "schema": 1,
-  "updated_at": "2027-01-02T09:12:30+01:00",
+  "updated_at": "2027-01-02T14:52:49+01:00",
   "titulo": "Proyectos de Victor · panel para Muse",
   "ciclo": "08:40, 14:40 y 20:40",
   "intro": [
-    "Qué es esto: estado de GitHub consultado en solo lectura y, aparte, los próximos pasos registrados en los workstreams. GitHub refleja la hora de esta lectura; los pendientes pueden ir unos días por detrás. Ventana de commits: 26 dic 09:12–2 ene 09:12 (Europe/Madrid).",
+    "Qué es esto: estado de GitHub consultado en solo lectura y, aparte, los próximos pasos registrados en los workstreams. GitHub refleja la hora de esta lectura; los pendientes pueden ir unos días por detrás. Ventana de commits: 26 dic 14:52–2 ene 14:52 (Europe/Madrid).",
     "Qué no lleva: datos identificativos de clientes o huéspedes, claves, secretos ni importes. Los mensajes se resumen en una línea y los cambios de seguridad se describen en genérico."
   ],
   "resumen": [
@@ -149,7 +149,7 @@ window.MI_PANEL_FEED_PROJECTS = {
         {
           "rama": "main",
           "fecha": "1 ene",
-          "titulo": "nuevas estrellas del parque y misiones."
+          "titulo": "ajustes del equilibrio económico del juego y nuevas recompensas."
         }
       ],
       "commits_7d": "26 en main; no existe rama develop.",
