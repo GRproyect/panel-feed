@@ -1,20 +1,20 @@
 window.MI_PANEL_FEED_PROJECTS = {
   "schema": 1,
-  "updated_at": "2027-01-01T21:04:32+01:00",
+  "updated_at": "2027-01-02T09:12:30+01:00",
   "titulo": "Proyectos de Victor · panel para Muse",
   "ciclo": "08:40, 14:40 y 20:40",
   "intro": [
-    "Qué es esto: estado de GitHub consultado en solo lectura y, aparte, los próximos pasos registrados en los workstreams. GitHub refleja la hora de esta lectura; los pendientes pueden ir unos días por detrás. Ventana de commits: 25 dic 21:04–1 ene 21:04 (Europe/Madrid).",
+    "Qué es esto: estado de GitHub consultado en solo lectura y, aparte, los próximos pasos registrados en los workstreams. GitHub refleja la hora de esta lectura; los pendientes pueden ir unos días por detrás. Ventana de commits: 26 dic 09:12–2 ene 09:12 (Europe/Madrid).",
     "Qué no lleva: datos identificativos de clientes o huéspedes, claves, secretos ni importes. Los mensajes se resumen en una línea y los cambios de seguridad se describen en genérico."
   ],
   "resumen": [
-    "VesperMind (guest-relations-app): sin commits recientes en main ni develop; 4 PR abiertas, con detalles de seguridad omitidos.",
+    "VesperMind (guest-relations-app): sin commits recientes en main ni develop; 4 PR abiertas, 1 de mantenimiento y 3 de seguridad descritas en genérico.",
     "VesperBook (vespershift-app): sin actividad reciente; sin PR abiertas.",
     "Atrium (vespermind-atrium): sin actividad reciente; sin PR abiertas.",
     "Coliving (coliving): sin actividad reciente; sin PR abiertas.",
     "Web de VesperMind (vespermind-web): sin actividad reciente; sin PR abiertas.",
-    "Agrestis (parque-epocas): 32 commits en main en los últimos 7 días; sin PR abiertas.",
-    "Imperio de Épocas (imperio-de-epocas): 35+ commits recientes en main y develop; 5 ramas en la vista activa; sin PR abiertas."
+    "Agrestis (parque-epocas): 26 commits en main en los últimos 7 días; sin PR abiertas.",
+    "Imperio de Épocas (imperio-de-epocas): 35+ commits recientes en main y develop; 8 ramas en la vista activa; sin PR abiertas."
   ],
   "proyectos": [
     {
@@ -35,7 +35,7 @@ window.MI_PANEL_FEED_PROJECTS = {
       ],
       "commits_7d": "0 en main y develop.",
       "ramas_activas": "10 en la vista activa de GitHub.",
-      "pr_abiertas": "4 abiertas; los detalles de seguridad se describen en genérico.",
+      "pr_abiertas": "4 abiertas: una de mantenimiento y tres de seguridad, descritas en genérico.",
       "pr_abiertas_numero": 4,
       "pendientes": [
         "Confirmar la lista de funciones que se consideran terminadas antes de mostrar la app.",
@@ -80,7 +80,7 @@ window.MI_PANEL_FEED_PROJECTS = {
           "titulo": "ajustes de mantenimiento."
         }
       ],
-      "commits_7d": "0 en main; no hay rama develop.",
+      "commits_7d": "0 en main; no existe rama develop.",
       "ramas_activas": "ninguna en la vista activa de GitHub.",
       "pr_abiertas": "ninguna.",
       "pr_abiertas_numero": 0,
@@ -148,11 +148,11 @@ window.MI_PANEL_FEED_PROJECTS = {
       "ultimos_commits": [
         {
           "rama": "main",
-          "fecha": "30 dic",
-          "titulo": "etiquetas del recinto también en inglés."
+          "fecha": "1 ene",
+          "titulo": "nuevas estrellas del parque y misiones."
         }
       ],
-      "commits_7d": "32 en main; no hay rama develop.",
+      "commits_7d": "26 en main; no existe rama develop.",
       "ramas_activas": "ninguna en la vista activa de GitHub.",
       "pr_abiertas": "ninguna.",
       "pr_abiertas_numero": 0,
@@ -180,7 +180,7 @@ window.MI_PANEL_FEED_PROJECTS = {
         }
       ],
       "commits_7d": "35+ en main y develop.",
-      "ramas_activas": "5 en la vista activa de GitHub; se omiten sus identificadores.",
+      "ramas_activas": "8 en la vista activa de GitHub; se omiten sus identificadores.",
       "pr_abiertas": "ninguna.",
       "pr_abiertas_numero": 0,
       "pendientes": [
@@ -190,9 +190,14 @@ window.MI_PANEL_FEED_PROJECTS = {
       ]
     }
   ],
+  "otros_repos": [
+    "Vespershift: repo anterior; la app de VesperBook está en vespershift-app.",
+    "orquestador-pruebas: herramienta auxiliar, fuera de los siete proyectos.",
+    "Vesper---update-visual-: repo independiente, fuera de los siete proyectos."
+  ],
   "mantenimiento": [
     "GitHub se consulta en solo lectura y el feed se actualiza tres veces al día.",
-    "Los pendientes se mantienen desde los workstreams; revisión: 2027-01-01.",
+    "Los pendientes se mantienen desde los workstreams; revisión: 2027-01-02.",
     "Los mensajes de commit se resumen en una línea; los identificadores y detalles técnicos de seguridad se omiten."
   ]
 };
